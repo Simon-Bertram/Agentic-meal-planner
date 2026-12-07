@@ -1,0 +1,10 @@
+# Wrangler-generated Workers runtime types (~16k lines).
+# Project Env binding is tiny; regenerate with: cd web && pnpm exec wrangler types
+web/worker-configuration.d.ts
+
+# Lockfiles — useful for rare dep forensics, useless in semantic search
+web/pnpm-lock.yaml
+python/uv.lock
+
+# Editor / local IDE metadata (tracked under web/.vscode)
+**/.vscode/

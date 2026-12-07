@@ -1,0 +1,36 @@
+# Secrets — never feed to the model
+**/.env
+**/.env.*
+!**/.env.example
+!**/.dev.vars.example
+**/.dev.vars
+**/*.pem
+**/*.key
+**/credentials.json
+**/secrets.json
+
+# Dependencies and package stores (belt-and-suspenders vs .gitignore)
+**/node_modules/
+**/.venv/
+.pnpm-store/
+**/.pnpm-store/
+
+# Build / runtime caches (Astro, Vite, Wrangler, Cloudflare)
+**/dist/
+**/.astro/
+**/.wrangler/
+**/.vite/
+**/.alchemy/
+**/*.tsbuildinfo
+**/coverage/
+
+# Python bytecode / tooling caches
+**/__pycache__/
+**/*.py[cod]
+**/.ruff_cache/
+**/.mypy_cache/
+**/.pytest_cache/
+**/.uv/
+
+# Binary / non-code assets (no useful text context)
+**/*.{ico,png,jpg,jpeg,gif,webp,mp4,wasm,woff,woff2,ttf,eot}

@@ -1,6 +1,6 @@
 # Dev Container (meal planner)
 
-Debian + **Node 24** (Maintenance LTS) + **pnpm 11.29.0** (Corepack) + **uv** for the `python/` CLI. Daily app URL is **http://localhost:4321** (`astro dev` / workerd). Port **8788** is for `wrangler dev` / `astro preview` only (Wrangler is pinned off **8787** so Cursor MCP OAuth can bind `localhost:8787/callback`).
+Debian **Trixie** + **Node 24** (Maintenance LTS) + **pnpm 12.26.0** (Corepack) + **uv** for the `python/` CLI. Daily app URL is **http://localhost:4321** (`astro dev` / workerd). Port **8788** is for `wrangler dev` / `astro preview` only (Wrangler is pinned off **8787** so Cursor MCP OAuth can bind `localhost:8787/callback`).
 
 ## Reopen in Container
 
@@ -12,7 +12,7 @@ Verify:
 
 ```bash
 node -v    # v24.x
-pnpm -v    # 11.29.0
+pnpm -v    # 12.26.0
 uv --version
 ```
 
@@ -35,7 +35,7 @@ For deploy from the container, either export Cloudflare vars on the host before 
 
 ## Python CLI (3.15)
 
-Bookworm’s `/usr/bin/python3` is for **node-gyp only**. The Codecademy CLI uses **uv-managed CPython 3.15** from [`python/.python-version`](../python/.python-version):
+The image’s `/usr/bin/python3` is for **node-gyp only**. The Codecademy CLI uses **uv-managed CPython 3.15** from [`python/.python-version`](../python/.python-version):
 
 ```bash
 cd python
@@ -67,7 +67,7 @@ pnpm create cloudflare@latest web -- --framework=astro
 
 cd web
 # packageManager must match Dockerfile PNPM_VERSION
-# "packageManager": "pnpm@11.29.0"
+# "packageManager": "pnpm@12.26.0"
 
 # Allow native install scripts (names must match real packages)
 # In pnpm-workspace.yaml or via: pnpm approve-builds

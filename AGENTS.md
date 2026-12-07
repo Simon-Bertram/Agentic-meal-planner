@@ -33,7 +33,7 @@ uv run meal-planner                            # stub — not the pipeline
 ```
 
 - Always use **uv-managed Python 3.15** from [`python/.python-version`](python/.python-version).
-- **Never** use `/usr/bin/python3` (Bookworm 3.11 is for **node-gyp only**).
+- **Never** use `/usr/bin/python3` (image system Python is for **node-gyp only**).
 - Secrets: [`python/.env`](python/.env.example) → `OPENAI_API_KEY` (see [python/docs/env-and-dotenv.md](python/docs/env-and-dotenv.md)).
 - Conventions: keep constraints in `user_inputs.py`; planners take that dict; snake_case keys (`people`, `days`, `daily_calories`, `allergens`, `budget`, `pantry`); separate system vs user prompts; wrap sections in `<instructions>` / `<schema>`; JSON mode + `json.loads`.
 - Flow: draft → critique/revise loop (`MAX_PASSES = 3`) → grocery list. See [python/docs/wiring-user-inputs-to-meal-plan.md](python/docs/wiring-user-inputs-to-meal-plan.md).
@@ -84,7 +84,7 @@ Do not call Gemini until every gate passes. Do not increment success quota on fa
 ### Scaffold notes (when creating `web/`)
 
 - **pnpm only** inside the container — see [.devcontainer/README.md](.devcontainer/README.md)
-- `packageManager` must match Dockerfile `PNPM_VERSION` (documented as `11.29.0`)
+- `packageManager` must match Dockerfile `PNPM_VERSION` (documented as `12.26.0`)
 - Copy [`.devcontainer/npmrc.web.example`](.devcontainer/npmrc.web.example) → `web/.npmrc`
 - Ultracite: `pnpm dlx ultracite@latest init --linter biome` inside `web/`
 - After `wrangler.jsonc` exists, create KV `MEAL_PLANNER_QUOTAS` (+ preview) and paste ids — see [Adding Workers KV](#adding-workers-kv-to-this-astro-project)
