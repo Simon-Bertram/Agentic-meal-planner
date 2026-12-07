@@ -2,6 +2,10 @@
   "name": "meal-planner-web",
   "compatibility_date": "2025-11-24",
   "compatibility_flags": ["nodejs_compat"],
+  // Keep off 8787 — Cursor MCP OAuth binds localhost:8787/callback
+  "dev": {
+    "port": 8788
+  },
   // Paste id and preview_id after:
   //   pnpm exec wrangler kv namespace create MEAL_PLANNER_QUOTAS
   //   pnpm exec wrangler kv namespace create MEAL_PLANNER_QUOTAS --preview

@@ -87,7 +87,101 @@ Do not call Gemini until every gate passes. Do not increment success quota on fa
 - `packageManager` must match Dockerfile `PNPM_VERSION` (documented as `11.29.0`)
 - Copy [`.devcontainer/npmrc.web.example`](.devcontainer/npmrc.web.example) → `web/.npmrc`
 - Ultracite: `pnpm dlx ultracite@latest init --linter biome` inside `web/`
-- After `wrangler.jsonc` exists, create KV `MEAL_PLANNER_QUOTAS` (+ preview) and paste ids
+- After `wrangler.jsonc` exists, create KV `MEAL_PLANNER_QUOTAS` (+ preview) and paste ids — see [Adding Workers KV](#adding-workers-kv-to-this-astro-project)
+
+### Adding Workers KV to this Astro project
+
+Preconditions (verify first, don't assume):
+
+- `@astrojs/cloudflare` is installed and configured in [`web/astro.config.mjs`](web/astro.config.mjs).
+- Output is server or static with per-route `export const prerender = false`. KV bindings do not work on a purely static site. API routes such as [`web/src/pages/api/plan.ts`](web/src/pages/api/plan.ts) already set `prerender = false`.
+- [`web/wrangler.jsonc`](web/wrangler.jsonc) exists. Run all Wrangler commands from `web/` (`wrangler` is a package dependency — use `pnpm exec wrangler`, never `npx`).
+
+#### 1. Create the namespace
+
+```bash
+cd web
+pnpm exec wrangler kv namespace create MEAL_PLANNER_QUOTAS
+pnpm exec wrangler kv namespace create MEAL_PLANNER_QUOTAS --preview
+```
+
+Copy the returned ids — each is a 32-char hex string. Namespace IDs are public and safe to commit.
+
+#### 2. Add the binding
+
+Paste into [`web/wrangler.jsonc`](web/wrangler.jsonc) (replace the placeholders):
+
+```jsonc
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "kv_namespaces": [
+    {
+      "binding": "MEAL_PLANNER_QUOTAS",
+      "id": "<NAMESPACE_ID>",
+      "preview_id": "<PREVIEW_NAMESPACE_ID>"
+    }
+  ]
+}
+```
+
+- `binding` must be a valid JS identifier (e.g. `MEAL_PLANNER_QUOTAS`). It does not need to match the Cloudflare dashboard title.
+- `preview_id` is for `wrangler dev --remote`. Not needed with remote bindings or plain local simulated KV.
+- This project sets `session: false` in Astro config. If Astro sessions are enabled later, Wrangler auto-provisions a `SESSION` namespace — don't duplicate it.
+- Do not add `kv_namespaces` to `astro.config.*`; bindings live only in the Wrangler config.
+
+#### 3. Generate types
+
+```bash
+cd web
+pnpm exec wrangler types
+```
+
+This writes [`web/worker-configuration.d.ts`](web/worker-configuration.d.ts) with `Env` including `MEAL_PLANNER_QUOTAS: KVNamespace`. Do not hand-write the `Env` interface if this file exists.
+
+#### 4. Access it in code
+
+Preferred (current adapter / Astro 5+):
+
+```ts
+import { env } from "cloudflare:workers";
+
+const value = await env.MEAL_PLANNER_QUOTAS.get("some-key");
+```
+
+Legacy adapter versions only:
+
+```ts
+const kv = Astro.locals.runtime.env.MEAL_PLANNER_QUOTAS;
+```
+
+Any `.astro` page or API route that touches KV must have `export const prerender = false;` at the top of the file. Quota gates for `/api/plan` use this binding (see [PRD.md](PRD.md)).
+
+#### 5. Local development
+
+- `astro dev` / `wrangler dev` uses a local simulated KV by default — keys written in production will read as `null` locally.
+- To hit real data, set `"remote": true` on the binding, or seed local data:
+
+```bash
+cd web
+pnpm exec wrangler kv key put --binding=MEAL_PLANNER_QUOTAS "some-key" "some-value" --local
+```
+
+#### 6. Deploy
+
+```bash
+cd web
+pnpm exec wrangler deploy
+```
+
+Binding changes require a redeploy to take effect. If the project deploys via Pages/Git integration instead, add the binding in the dashboard under Settings → Bindings → KV namespace and redeploy.
+
+#### Rules for the agent
+
+- Never use KV as a counter or for anything written more than ~1×/second to the same key — writes are rate-limited and reads are edge-cached (eventually consistent, up to ~60s). Soft demo quotas in [PRD.md](PRD.md) stay well under that.
+- Use namespaced keys (`ip:203.0.113.1:2026-11-24`, `global:gemini:2026-11-24`) rather than many namespaces.
+- Set `expirationTtl` on cache-like entries instead of manual cleanup.
+- Don't put secrets in KV values — use Secrets Store or `pnpm exec wrangler secret`.
+- Don't add `kv_namespaces` to `astro.config.*`; bindings live only in the Wrangler config.
 
 ## DevEnv hard rules
 
@@ -102,8 +196,8 @@ Do not undo these (already implemented in the Dev Container):
 | Store / volumes | Per-repo named volumes. `web/.npmrc` sets `store-dir=~/.local/share/pnpm/store`. Run pnpm **inside `web/`**, not the repo root. |
 | allowBuilds | Approve real install scripts: `esbuild`, `workerd`, and `sharp` only if it is a dependency. |
 | Node 24 | Maintenance LTS on purpose. Do not “upgrade” the image blindly because Active LTS moved. |
-| Ports | Daily app URL is **4321**. Port **8787** is preview / `wrangler dev` only. |
-| KV | Not created by Docker. Create `MEAL_PLANNER_QUOTAS` (+ preview) with Wrangler; paste into `wrangler.jsonc`. |
+| Ports | Daily app URL is **4321**. Port **8788** is preview / `wrangler dev` only (not **8787** — Cursor MCP OAuth binds that). |
+| KV | Not created by Docker. Create `MEAL_PLANNER_QUOTAS` (+ preview) with Wrangler; paste into `wrangler.jsonc`. Full steps: [Adding Workers KV](#adding-workers-kv-to-this-astro-project). |
 | Formatters | Biome/Ultracite for JS/TS. **Do not** Biome-format `.astro` (Astro extension owns those). |
 | HMR | If macOS bind-mount watches flake, set Vite `server.watch.usePolling` — not global polling by default. |
 | gitignore | Prefer `**/.dev.vars`, `**/.wrangler`, `web/node_modules`, `web/dist`, `**/.astro`. |

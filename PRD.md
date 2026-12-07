@@ -57,7 +57,7 @@ Generate a pantry-first, calorie- and budget-aware dinner plan, then a shopping 
 - Home page prerendered; `/api/plan` and `/api/locale` server-only (`prerender = false`)
 - Locale bootstrap: `GET /api/locale` reads `request.cf.country` and returns `{ country, currency, measurementSystem }`
 - **Daily local URL:** `http://localhost:4321` (`astro dev` / workerd)
-- Port **8787** is for `wrangler dev` / `astro preview` only — not the product URL
+- Port **8788** is for `wrangler dev` / `astro preview` only — not the product URL (8787 reserved for Cursor MCP OAuth)
 - Quotas use Workers KV namespace `MEAL_PLANNER_QUOTAS` (`id` + `preview_id` in `wrangler.jsonc`)
 - KV is **not** created by the Dev Container; create it with Wrangler after `wrangler.jsonc` exists
 

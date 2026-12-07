@@ -1,6 +1,6 @@
 # Dev Container (meal planner)
 
-Debian + **Node 24** (Maintenance LTS) + **pnpm 11.29.0** (Corepack) + **uv** for the `python/` CLI. Daily app URL is **http://localhost:4321** (`astro dev` / workerd). Port **8787** is for `wrangler dev` / `astro preview` only.
+Debian + **Node 24** (Maintenance LTS) + **pnpm 11.29.0** (Corepack) + **uv** for the `python/` CLI. Daily app URL is **http://localhost:4321** (`astro dev` / workerd). Port **8788** is for `wrangler dev` / `astro preview` only (Wrangler is pinned off **8787** so Cursor MCP OAuth can bind `localhost:8787/callback`).
 
 ## Reopen in Container
 
