@@ -3,7 +3,8 @@
 Engineering playbook for AI agents working in this repo.
 
 Product features and limits: see [PRD.md](PRD.md).  
-Dev Container setup details: see [.devcontainer/README.md](.devcontainer/README.md).
+Dev Container setup details: see [.devcontainer/README.md](.devcontainer/README.md).  
+Preact island skills: [`.cursor/skills/preact-*`](.cursor/skills/) (see [Web app → Preact skills](#preact-skills)).
 
 ## Repo snapshot
 
@@ -54,6 +55,21 @@ uv run meal-planner                            # stub — not the pipeline
 - Ultracite (Biome) in `web/` only — **no Turborepo / Nx**
 - Production model: `gemini-2.5-flash-lite` (not OpenAI)
 - One interactive island (`MealPlannerForm` with `client:load`); static Astro shell for brand/layout
+
+### Preact skills
+
+Project skills under [`.cursor/skills/`](.cursor/skills/) distill Preact v11 guide behavior for agents.
+
+- **Why**: Model defaults often assume React; these skills lock Preact v11 APIs and gotchas for the Astro island UI.
+- **How**: Read the matching `preact-*` skill before writing or editing Preact under `web/`. Fetch the skill’s canonical docs URL only when you need fuller examples or edge cases.
+- **When**:
+  - Building/editing the island or components → `preact-components`, `preact-hooks`, `preact-typescript`
+  - Form / Turnstile submit UX → `preact-forms`, `preact-refs`
+  - React habits / events / `class` / styles → `preact-differences-to-react`
+  - Shared fine-grained UI state → `preact-signals` (only if hooks/context are insufficient)
+  - Tests → `preact-testing-library`; debug warnings → `preact-debugging`
+  - Setup, upgrades, or API lookup → `preact-getting-started`, `preact-upgrade-guide`, `preact-api-reference`
+  - Rare/advanced (custom elements, SSR helpers, `options`, iso routing, no-build, root fragments) → load that named skill only when the task needs it; skip for normal island work
 
 ### Module map
 
