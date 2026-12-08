@@ -1,6 +1,8 @@
 import type { RefObject } from "preact";
 import { useEffect, useRef } from "preact/hooks";
 
+import { TURNSTILE_ACTION } from "../../lib/meal-planner/types";
+
 declare global {
   interface Window {
     turnstile?: {
@@ -8,6 +10,7 @@ declare global {
         container: HTMLElement,
         options: {
           sitekey: string;
+          action?: string;
           callback: (token: string) => void;
           "expired-callback"?: () => void;
           "error-callback"?: () => void;
@@ -53,6 +56,12 @@ const waitForScriptLoad = async (script: HTMLElement): Promise<void> => {
   });
 };
 
+const mountScriptTag = (script: HTMLScriptElement): void => {
+  // Cloudflare DOM typings merge Element.append/appendChild with BodyInit overloads.
+  // Call through the prototype to keep a Node-based signature for TypeScript.
+  HTMLElement.prototype.appendChild.call(document.head, script);
+};
+
 const loadTurnstileScript = async (): Promise<void> => {
   if (window.turnstile) {
     return;
@@ -69,8 +78,7 @@ const loadTurnstileScript = async (): Promise<void> => {
   script.src = SCRIPT_SRC;
   script.async = true;
   const loaded = waitForScriptLoad(script);
-  // appendChild avoids Cloudflare HTMLRewriter Element.append type merge
-  document.head.appendChild(script);
+  mountScriptTag(script);
   await loaded;
 };
 
@@ -117,6 +125,7 @@ export const TurnstileWidget = ({
 
           widgetIdRef.current = window.turnstile.render(containerRef.current, {
             sitekey: siteKey,
+            action: TURNSTILE_ACTION,
             callback: (token) => {
               onTokenRef.current(token);
             },

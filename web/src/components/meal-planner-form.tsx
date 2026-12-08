@@ -107,6 +107,9 @@ const userInputsFromForm = (
     budget,
     pantry,
     allergens,
+    country: DEFAULT_USER_INPUTS.country,
+    currency: DEFAULT_USER_INPUTS.currency,
+    measurementSystem: DEFAULT_USER_INPUTS.measurementSystem,
   };
 };
 
@@ -321,7 +324,7 @@ const MealPlannerForm = ({ turnstileSiteKey = "" }: MealPlannerFormProps) => {
           </label>
 
           <label class="text-ink block space-y-2 text-sm font-semibold">
-            Budget (USD)
+            {`Budget (${DEFAULT_USER_INPUTS.currency})`}
             <input
               class="border-line focus:border-leaf focus:ring-leaf/20 block w-full rounded-md border bg-white/80 px-3 py-2 font-normal outline-none focus:ring-2"
               defaultValue={DEFAULT_USER_INPUTS.budget}

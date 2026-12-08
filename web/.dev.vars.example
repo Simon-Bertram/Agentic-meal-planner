@@ -1,5 +1,7 @@
 # Local Worker secrets for astro dev / wrangler (copy to .dev.vars — never commit .dev.vars)
 GEMINI_API_KEY=
 TURNSTILE_SECRET_KEY=
-# Optional public site key used by the form island later
+# Comma-separated frontend hostnames allowed by siteverify (no spaces required)
+TURNSTILE_HOSTNAMES=localhost,127.0.0.1
+# Optional public site key used by the form island
 PUBLIC_TURNSTILE_SITE_KEY=

@@ -13,6 +13,7 @@
   "dependencies": {
     "@astrojs/cloudflare": "14.4.10",
     "@astrojs/preact": "^6.1.6",
+    "@google/genai": "^3.7.0",
     "@tailwindcss/vite": "^4.3.5",
     "astro": "7.4.14",
     "preact": "^11.3.0",
