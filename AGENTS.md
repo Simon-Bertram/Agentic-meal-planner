@@ -4,7 +4,8 @@ Engineering playbook for AI agents working in this repo.
 
 Product features and limits: see [PRD.md](PRD.md).  
 Dev Container setup details: see [.devcontainer/README.md](.devcontainer/README.md).  
-Preact island skills: [`.cursor/skills/preact-*`](.cursor/skills/) (see [Web app → Preact skills](#preact-skills)).
+Preact island skills: [`.cursor/skills/preact-*`](.cursor/skills/) (see [Web app → Preact skills](#preact-skills)).  
+Package-local agent notes for the web app: [web/AGENTS.md](web/AGENTS.md).
 
 ## Repo snapshot
 
@@ -13,14 +14,14 @@ Two products share one repo:
 | Area | Role | Stack |
 |------|------|--------|
 | `python/` | Codecademy Python CLI / reference | Python 3.15, `uv`, OpenAI `gpt-4o` |
-| `web/` | Production web app (planned; not scaffolded yet) | Astro + Preact, pnpm, Gemini on one Cloudflare Worker |
+| `web/` | Production web app | Astro + Preact, pnpm, Gemini on one Cloudflare Worker |
 
 When building the web app, **leave the Python package untouched** — do not convert or delete it. Mirror its behavior in TypeScript under `web/` instead.
 
 ## Layout
 
 - `python/` — uv project root (`src/meal_planner/`, `pyproject.toml`, `.env`, study docs)
-- `web/` — Astro app root (volumes for `node_modules` / `.wrangler` already exist; no app yet)
+- `web/` — Astro app root (see [web/AGENTS.md](web/AGENTS.md) for package commands)
 - `.devcontainer/` — Node 24 + pinned pnpm + uv
 
 ## Python CLI (current)
@@ -46,7 +47,7 @@ uv run meal-planner                            # stub — not the pipeline
 - `get_completion.py` constructs the OpenAI client at import time (needs `OPENAI_API_KEY`).
 - A full `build_plan.py` run can make up to ~8 live `gpt-4o` calls.
 
-## Web app (planned under `web/`)
+## Web app (`web/`)
 
 ### Decisions
 
