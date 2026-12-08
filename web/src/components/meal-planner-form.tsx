@@ -352,7 +352,7 @@ const MealPlannerForm = ({ turnstileSiteKey = "" }: MealPlannerFormProps) => {
           />
 
           <button
-            class="bg-leaf hover:bg-leaf-deep focus-visible:outline-leaf w-full rounded-md px-5 py-3 text-base font-semibold text-white transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
+            class="bg-leaf hover:bg-leaf-deep focus-visible:outline-leaf w-full rounded-md px-5 py-3 text-base font-semibold text-white transition focus-visible:outline focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
             disabled={isLoading}
             type="submit"
           >

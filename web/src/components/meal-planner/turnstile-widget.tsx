@@ -69,7 +69,8 @@ const loadTurnstileScript = async (): Promise<void> => {
   script.src = SCRIPT_SRC;
   script.async = true;
   const loaded = waitForScriptLoad(script);
-  document.head.append(script);
+  // appendChild avoids Cloudflare HTMLRewriter Element.append type merge
+  document.head.appendChild(script);
   await loaded;
 };
 
@@ -156,5 +157,5 @@ export const TurnstileWidget = ({
     );
   }
 
-  return <div class="min-h-[65px]" ref={containerRef} />;
+  return <div class="min-h-16.25" ref={containerRef} />;
 };
