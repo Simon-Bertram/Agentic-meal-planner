@@ -52,7 +52,7 @@ uv run meal-planner                            # stub — not the pipeline
 
 - Astro with **Preact islands** (not full React)
 - TypeScript port of the agent workflow on the **same** Worker via `@astrojs/cloudflare`
-- Ultracite (Biome) in `web/` only — **no Turborepo / Nx**
+- Ultracite (Oxlint + Oxfmt) in `web/` only — **no Turborepo / Nx**
 - Production model: `gemini-2.5-flash-lite` (not OpenAI)
 - One interactive island (`MealPlannerForm` with `client:load`); static Astro shell for brand/layout
 
@@ -102,7 +102,7 @@ Do not call Gemini until every gate passes. Do not increment success quota on fa
 - **pnpm only** inside the container — see [.devcontainer/README.md](.devcontainer/README.md)
 - `packageManager` must match Dockerfile `PNPM_VERSION` (documented as `12.26.0`)
 - Copy [`.devcontainer/npmrc.web.example`](.devcontainer/npmrc.web.example) → `web/.npmrc`
-- Ultracite: `pnpm dlx ultracite@latest init --linter biome` inside `web/`
+- Ultracite: `pnpm dlx ultracite@latest init --linter oxlint --frameworks astro --type-aware` inside `web/`
 - After `wrangler.jsonc` exists, create KV `MEAL_PLANNER_QUOTAS` (+ preview) and paste ids — see [Adding Workers KV](#adding-workers-kv-to-this-astro-project)
 
 ### Adding Workers KV to this Astro project
@@ -214,7 +214,7 @@ Do not undo these (already implemented in the Dev Container):
 | Node 24 | Maintenance LTS on purpose. Do not “upgrade” the image blindly because Active LTS moved. |
 | Ports | Daily app URL is **4321**. Port **8788** is preview / `wrangler dev` only (not **8787** — Cursor MCP OAuth binds that). |
 | KV | Not created by Docker. Create `MEAL_PLANNER_QUOTAS` (+ preview) with Wrangler; paste into `wrangler.jsonc`. Full steps: [Adding Workers KV](#adding-workers-kv-to-this-astro-project). |
-| Formatters | Biome/Ultracite for JS/TS. **Do not** Biome-format `.astro` (Astro extension owns those). |
+| Formatters | Ultracite (Oxlint + Oxfmt) in `web/` only. Oxfmt formats `.astro`; Astro extension stays for language features. |
 | HMR | If macOS bind-mount watches flake, set Vite `server.watch.usePolling` — not global polling by default. |
 | gitignore | Prefer `**/.dev.vars`, `**/.wrangler`, `web/node_modules`, `web/dist`, `**/.astro`. |
 | Do not add | Alchemy, ESLint/Prettier, Drizzle, MDX, `libvips`/`sharp` unless needed, monorepo builders, or COPY of secrets into images. |

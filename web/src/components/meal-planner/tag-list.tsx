@@ -1,5 +1,9 @@
-import type { JSX } from "preact";
-import { useCallback, useState } from "preact/hooks";
+import type {
+  TargetedEvent,
+  TargetedKeyboardEvent,
+  TargetedMouseEvent,
+} from "preact";
+import { useId, useState } from "preact/hooks";
 
 interface TagListProps {
   disabled?: boolean;
@@ -7,32 +11,31 @@ interface TagListProps {
   label: string;
   maxLength: number;
   maxTags: number;
-  onChange: (tags: string[]) => void;
+  onTagsChange: (tags: string[]) => void;
   placeholder: string;
   tags: string[];
 }
 
-function normalizeTag(value: string): string {
-  return value.trim().replace(/\s+/gu, " ").toLowerCase();
-}
+const normalizeTag = (value: string): string =>
+  value.trim().replaceAll(/\s+/gu, " ").toLowerCase();
 
-export function TagList({
+export const TagList = ({
   label,
   hint,
   tags,
   maxTags,
   maxLength,
   placeholder,
-  onChange,
+  onTagsChange,
   disabled = false,
-}: TagListProps) {
+}: TagListProps) => {
   const [draft, setDraft] = useState("");
   const [localError, setLocalError] = useState<string | null>(null);
-  const inputId = `${label}-input`;
+  const inputId = useId();
 
-  const handleAdd = useCallback(() => {
+  const handleAdd = () => {
     const next = normalizeTag(draft);
-    if (!next) {
+    if (next.length === 0) {
       setLocalError(null);
       return;
     }
@@ -48,39 +51,30 @@ export function TagList({
       setLocalError(`Limit is ${maxTags} items.`);
       return;
     }
-    onChange([...tags, next]);
+    onTagsChange([...tags, next]);
     setDraft("");
     setLocalError(null);
-  }, [draft, maxLength, maxTags, onChange, tags]);
+  };
 
-  const handleKeyDown = useCallback(
-    (event: JSX.TargetedKeyboardEvent<HTMLInputElement>) => {
-      if (event.key === "Enter") {
-        event.preventDefault();
-        handleAdd();
-      }
-    },
-    [handleAdd]
-  );
+  const handleKeyDown = (event: TargetedKeyboardEvent<HTMLInputElement>) => {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      handleAdd();
+    }
+  };
 
-  const handleDraftInput = useCallback(
-    (event: JSX.TargetedEvent<HTMLInputElement>) => {
-      setDraft(event.currentTarget.value);
-    },
-    []
-  );
+  const handleDraftInput = (event: TargetedEvent<HTMLInputElement>) => {
+    setDraft(event.currentTarget.value);
+  };
 
-  const handleRemoveClick = useCallback(
-    (event: JSX.TargetedMouseEvent<HTMLButtonElement>) => {
-      const { tag } = event.currentTarget.dataset;
-      if (!tag) {
-        return;
-      }
-      onChange(tags.filter((item) => item !== tag));
-      setLocalError(null);
-    },
-    [onChange, tags]
-  );
+  const handleRemoveClick = (event: TargetedMouseEvent<HTMLButtonElement>) => {
+    const { tag } = event.currentTarget.dataset;
+    if (tag === undefined || tag.length === 0) {
+      return;
+    }
+    onTagsChange(tags.filter((item) => item !== tag));
+    setLocalError(null);
+  };
 
   return (
     <div class="space-y-3">
@@ -95,7 +89,9 @@ export function TagList({
           {tags.length}/{maxTags}
         </span>
       </div>
-      {hint ? <p class="text-ink-soft text-sm">{hint}</p> : null}
+      {hint !== undefined && hint.length > 0 ? (
+        <p class="text-ink-soft text-sm">{hint}</p>
+      ) : null}
       <ul class="flex flex-wrap gap-2">
         {tags.map((tag) => (
           <li key={tag}>
@@ -139,11 +135,11 @@ export function TagList({
           Add
         </button>
       </div>
-      {localError ? (
+      {localError !== null && localError.length > 0 ? (
         <p class="text-danger text-sm" role="status">
           {localError}
         </p>
       ) : null}
     </div>
   );
-}
+};

@@ -1,5 +1,6 @@
-import type { JSX } from "preact";
-import { useCallback, useState } from "preact/hooks";
+import type { TargetedEvent } from "preact";
+import { useErrorBoundary, useRef, useState } from "preact/hooks";
+
 import type {
   MealPlan,
   PlanErrorBody,
@@ -10,7 +11,12 @@ import type {
 import { DEFAULT_USER_INPUTS, INPUT_CAPS } from "../lib/meal-planner/types";
 import { PlanResults } from "./meal-planner/plan-results";
 import { TagList } from "./meal-planner/tag-list";
+import type { TurnstileWidgetHandle } from "./meal-planner/turnstile-widget";
 import { TurnstileWidget } from "./meal-planner/turnstile-widget";
+
+if (import.meta.env.DEV && typeof window !== "undefined") {
+  await import("preact/debug");
+}
 
 interface MealPlannerFormProps {
   turnstileSiteKey?: string;
@@ -22,7 +28,10 @@ type Status =
   | { kind: "error"; message: string }
   | { kind: "success"; plan: MealPlan; shoppingList: ShoppingListItem[] };
 
-function errorMessageForStatus(status: number, body: PlanErrorBody): string {
+const MIN_DAILY_CALORIES = 500;
+const MIN_BUDGET = 1;
+
+const errorMessageForStatus = (status: number, body: PlanErrorBody): string => {
   if (status === 400) {
     return body.error ?? "Check your inputs and try again.";
   }
@@ -45,135 +54,200 @@ function errorMessageForStatus(status: number, body: PlanErrorBody): string {
     return body.error ?? "Plan generation is not wired up yet.";
   }
   return body.error ?? "Something went wrong generating your plan.";
-}
+};
 
-export default function MealPlannerForm({
-  turnstileSiteKey = "",
-}: MealPlannerFormProps) {
-  const [inputs, setInputs] = useState<UserInputs>(DEFAULT_USER_INPUTS);
+const readNumberField = (
+  data: FormData,
+  key: keyof Pick<UserInputs, "people" | "days" | "dailyCalories" | "budget">
+): number | null => {
+  const raw = data.get(key);
+  if (typeof raw !== "string" || raw.trim().length === 0) {
+    return null;
+  }
+  const value = Number(raw);
+  return Number.isFinite(value) ? value : null;
+};
+
+const userInputsFromForm = (
+  data: FormData,
+  pantry: string[],
+  allergens: string[]
+): UserInputs | string => {
+  const people = readNumberField(data, "people");
+  const days = readNumberField(data, "days");
+  const dailyCalories = readNumberField(data, "dailyCalories");
+  const budget = readNumberField(data, "budget");
+
+  if (
+    people === null ||
+    days === null ||
+    dailyCalories === null ||
+    budget === null
+  ) {
+    return "Enter valid numbers for people, days, calories, and budget.";
+  }
+
+  if (people < 1 || people > INPUT_CAPS.maxPeople) {
+    return `People must be between 1 and ${INPUT_CAPS.maxPeople}.`;
+  }
+  if (days < 1 || days > INPUT_CAPS.maxDays) {
+    return `Days must be between 1 and ${INPUT_CAPS.maxDays}.`;
+  }
+  if (dailyCalories < MIN_DAILY_CALORIES) {
+    return `Daily calories must be at least ${MIN_DAILY_CALORIES}.`;
+  }
+  if (budget < MIN_BUDGET) {
+    return `Budget must be at least $${MIN_BUDGET}.`;
+  }
+
+  return {
+    people,
+    days,
+    dailyCalories,
+    budget,
+    pantry,
+    allergens,
+  };
+};
+
+const boundaryMessageFor = (boundaryError: unknown): string | null => {
+  if (boundaryError === undefined || boundaryError === null) {
+    return null;
+  }
+  if (boundaryError instanceof Error) {
+    return boundaryError.message;
+  }
+  if (typeof boundaryError === "string") {
+    return boundaryError;
+  }
+  return "Unexpected render error.";
+};
+
+const submitPlan = async (
+  inputs: UserInputs,
+  turnstileToken: string,
+  turnstileRef: { current: TurnstileWidgetHandle | null },
+  setStatus: (status: Status) => void
+): Promise<void> => {
+  try {
+    const response = await fetch("/api/plan", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        ...inputs,
+        turnstileToken,
+      }),
+    });
+
+    const body: PlanResponse & PlanErrorBody = await response.json();
+
+    turnstileRef.current?.reset();
+
+    if (!response.ok) {
+      setStatus({
+        kind: "error",
+        message: errorMessageForStatus(response.status, body),
+      });
+      return;
+    }
+
+    if (body.plan === undefined || !Array.isArray(body.plan.menu)) {
+      setStatus({
+        kind: "error",
+        message: "Unexpected response from the planner.",
+      });
+      return;
+    }
+
+    setStatus({
+      kind: "success",
+      plan: body.plan,
+      shoppingList: Array.isArray(body.shoppingList) ? body.shoppingList : [],
+    });
+  } catch {
+    turnstileRef.current?.reset();
+    setStatus({
+      kind: "error",
+      message: "Network error. Check your connection and try again.",
+    });
+  }
+};
+
+const MealPlannerForm = ({ turnstileSiteKey = "" }: MealPlannerFormProps) => {
+  const [boundaryError, resetError] = useErrorBoundary() as [
+    unknown,
+    () => void,
+  ];
+  const [pantry, setPantry] = useState<string[]>(DEFAULT_USER_INPUTS.pantry);
+  const [allergens, setAllergens] = useState<string[]>(
+    DEFAULT_USER_INPUTS.allergens
+  );
   const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
   const [status, setStatus] = useState<Status>({ kind: "idle" });
+  const turnstileRef = useRef<TurnstileWidgetHandle | null>(null);
 
   const isLoading = status.kind === "loading";
+  const boundaryMessage = boundaryMessageFor(boundaryError);
 
-  const handlePantryChange = useCallback((pantry: string[]) => {
-    setInputs((prev) => ({ ...prev, pantry }));
-  }, []);
+  const handleSubmit = (event: TargetedEvent<HTMLFormElement>): void => {
+    event.preventDefault();
 
-  const handleAllergensChange = useCallback((allergens: string[]) => {
-    setInputs((prev) => ({ ...prev, allergens }));
-  }, []);
+    if (pantry.length === 0) {
+      setStatus({
+        kind: "error",
+        message: "Add at least one pantry item to start.",
+      });
+      return;
+    }
 
-  const handlePeopleInput = useCallback(
-    (event: JSX.TargetedEvent<HTMLInputElement>) => {
-      const value = Number(event.currentTarget.value);
-      setInputs((prev) => ({
-        ...prev,
-        people: Number.isFinite(value) ? value : prev.people,
-      }));
-    },
-    []
-  );
+    if (turnstileSiteKey.length > 0 && turnstileToken === null) {
+      setStatus({
+        kind: "error",
+        message: "Complete the bot check before generating a plan.",
+      });
+      return;
+    }
 
-  const handleDaysInput = useCallback(
-    (event: JSX.TargetedEvent<HTMLInputElement>) => {
-      const value = Number(event.currentTarget.value);
-      setInputs((prev) => ({
-        ...prev,
-        days: Number.isFinite(value) ? value : prev.days,
-      }));
-    },
-    []
-  );
+    const parsed = userInputsFromForm(
+      new FormData(event.currentTarget),
+      pantry,
+      allergens
+    );
+    if (typeof parsed === "string") {
+      setStatus({ kind: "error", message: parsed });
+      return;
+    }
 
-  const handleCaloriesInput = useCallback(
-    (event: JSX.TargetedEvent<HTMLInputElement>) => {
-      const value = Number(event.currentTarget.value);
-      setInputs((prev) => ({
-        ...prev,
-        dailyCalories: Number.isFinite(value) ? value : prev.dailyCalories,
-      }));
-    },
-    []
-  );
+    setStatus({ kind: "loading" });
 
-  const handleBudgetInput = useCallback(
-    (event: JSX.TargetedEvent<HTMLInputElement>) => {
-      const value = Number(event.currentTarget.value);
-      setInputs((prev) => ({
-        ...prev,
-        budget: Number.isFinite(value) ? value : prev.budget,
-      }));
-    },
-    []
-  );
+    void submitPlan(parsed, turnstileToken ?? "", turnstileRef, setStatus);
+  };
 
-  const handleSubmit = useCallback(
-    async (event: JSX.TargetedEvent<HTMLFormElement>) => {
-      event.preventDefault();
-
-      if (inputs.pantry.length === 0) {
-        setStatus({
-          kind: "error",
-          message: "Add at least one pantry item to start.",
-        });
-        return;
-      }
-
-      if (turnstileSiteKey && !turnstileToken) {
-        setStatus({
-          kind: "error",
-          message: "Complete the bot check before generating a plan.",
-        });
-        return;
-      }
-
-      setStatus({ kind: "loading" });
-
-      try {
-        const response = await fetch("/api/plan", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            ...inputs,
-            turnstileToken: turnstileToken ?? "",
-          }),
-        });
-
-        const body = (await response.json()) as PlanResponse & PlanErrorBody;
-
-        if (!response.ok) {
-          setStatus({
-            kind: "error",
-            message: errorMessageForStatus(response.status, body),
-          });
-          return;
-        }
-
-        if (!(body.plan && Array.isArray(body.plan.menu))) {
-          setStatus({
-            kind: "error",
-            message: "Unexpected response from the planner.",
-          });
-          return;
-        }
-
-        setStatus({
-          kind: "success",
-          plan: body.plan,
-          shoppingList: Array.isArray(body.shoppingList)
-            ? body.shoppingList
-            : [],
-        });
-      } catch {
-        setStatus({
-          kind: "error",
-          message: "Network error. Check your connection and try again.",
-        });
-      }
-    },
-    [inputs, turnstileSiteKey, turnstileToken]
-  );
+  if (boundaryMessage !== null) {
+    return (
+      <section class="animate-rise-delay mx-auto max-w-3xl px-6 pb-20">
+        <div
+          class="border-danger/30 bg-danger/5 text-danger space-y-4 rounded-xl border p-6"
+          role="alert"
+        >
+          <p class="text-sm font-semibold">
+            Something went wrong in the planner.
+          </p>
+          <p class="text-sm">{boundaryMessage}</p>
+          <button
+            class="bg-leaf hover:bg-leaf-deep rounded-md px-4 py-2 text-sm font-semibold text-white"
+            onClick={() => {
+              resetError();
+              setStatus({ kind: "idle" });
+            }}
+            type="button"
+          >
+            Try again
+          </button>
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section
@@ -202,9 +276,9 @@ export default function MealPlannerForm({
           label="Pantry"
           maxLength={INPUT_CAPS.maxTagLength}
           maxTags={INPUT_CAPS.maxPantry}
-          onChange={handlePantryChange}
+          onTagsChange={setPantry}
           placeholder="e.g. chickpeas"
-          tags={inputs.pantry}
+          tags={pantry}
         />
 
         <fieldset class="grid gap-5 sm:grid-cols-2" disabled={isLoading}>
@@ -214,11 +288,11 @@ export default function MealPlannerForm({
             People
             <input
               class="border-line focus:border-leaf focus:ring-leaf/20 block w-full rounded-md border bg-white/80 px-3 py-2 font-normal outline-none focus:ring-2"
+              defaultValue={DEFAULT_USER_INPUTS.people}
               max={INPUT_CAPS.maxPeople}
               min={1}
-              onInput={handlePeopleInput}
+              name="people"
               type="number"
-              value={inputs.people}
             />
           </label>
 
@@ -226,11 +300,11 @@ export default function MealPlannerForm({
             Days
             <input
               class="border-line focus:border-leaf focus:ring-leaf/20 block w-full rounded-md border bg-white/80 px-3 py-2 font-normal outline-none focus:ring-2"
+              defaultValue={DEFAULT_USER_INPUTS.days}
               max={INPUT_CAPS.maxDays}
               min={1}
-              onInput={handleDaysInput}
+              name="days"
               type="number"
-              value={inputs.days}
             />
           </label>
 
@@ -238,11 +312,11 @@ export default function MealPlannerForm({
             Daily calories
             <input
               class="border-line focus:border-leaf focus:ring-leaf/20 block w-full rounded-md border bg-white/80 px-3 py-2 font-normal outline-none focus:ring-2"
-              min={500}
-              onInput={handleCaloriesInput}
+              defaultValue={DEFAULT_USER_INPUTS.dailyCalories}
+              min={MIN_DAILY_CALORIES}
+              name="dailyCalories"
               step={50}
               type="number"
-              value={inputs.dailyCalories}
             />
           </label>
 
@@ -250,11 +324,11 @@ export default function MealPlannerForm({
             Budget (USD)
             <input
               class="border-line focus:border-leaf focus:ring-leaf/20 block w-full rounded-md border bg-white/80 px-3 py-2 font-normal outline-none focus:ring-2"
-              min={1}
-              onInput={handleBudgetInput}
+              defaultValue={DEFAULT_USER_INPUTS.budget}
+              min={MIN_BUDGET}
+              name="budget"
               step={1}
               type="number"
-              value={inputs.budget}
             />
           </label>
         </fieldset>
@@ -265,14 +339,15 @@ export default function MealPlannerForm({
           label="Allergens"
           maxLength={INPUT_CAPS.maxTagLength}
           maxTags={INPUT_CAPS.maxAllergens}
-          onChange={handleAllergensChange}
+          onTagsChange={setAllergens}
           placeholder="e.g. dairy"
-          tags={inputs.allergens}
+          tags={allergens}
         />
 
         <div class="border-line space-y-4 border-t pt-8">
           <TurnstileWidget
             onToken={setTurnstileToken}
+            ref={turnstileRef}
             siteKey={turnstileSiteKey}
           />
 
@@ -313,4 +388,6 @@ export default function MealPlannerForm({
       ) : null}
     </section>
   );
-}
+};
+
+export default MealPlannerForm;

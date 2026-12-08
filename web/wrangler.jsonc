@@ -4,7 +4,7 @@
   "compatibility_flags": ["nodejs_compat"],
   // Keep off 8787 — Cursor MCP OAuth binds localhost:8787/callback
   "dev": {
-    "port": 8788
+    "port": 8788,
   },
   // Paste id and preview_id after:
   //   pnpm exec wrangler kv namespace create MEAL_PLANNER_QUOTAS
@@ -13,7 +13,7 @@
     {
       "binding": "MEAL_PLANNER_QUOTAS",
       "id": "REPLACE_WITH_KV_NAMESPACE_ID",
-      "preview_id": "REPLACE_WITH_KV_PREVIEW_ID"
-    }
-  ]
+      "preview_id": "REPLACE_WITH_KV_PREVIEW_ID",
+    },
+  ],
 }

@@ -1,18 +1,19 @@
 ---
-import { env } from 'cloudflare:workers'
-import BrandHeader from '../components/brand-header.astro'
-import MealPlannerForm from '../components/meal-planner-form'
-import Layout from '../layouts/Layout.astro'
+import { env } from "cloudflare:workers";
+
+import BrandHeader from "../components/brand-header.astro";
+import MealPlannerForm from "../components/meal-planner-form";
+import Layout from "../layouts/base-layout.astro";
 
 const turnstileSiteKey =
-	import.meta.env.PUBLIC_TURNSTILE_SITE_KEY ??
-	env.PUBLIC_TURNSTILE_SITE_KEY ??
-	''
+  import.meta.env.PUBLIC_TURNSTILE_SITE_KEY ??
+  env.PUBLIC_TURNSTILE_SITE_KEY ??
+  "";
 ---
 
 <Layout title="Meal Planner">
-	<main>
-		<BrandHeader />
-		<MealPlannerForm client:load turnstileSiteKey={turnstileSiteKey} />
-	</main>
+  <main>
+    <BrandHeader />
+    <MealPlannerForm client:load turnstileSiteKey={turnstileSiteKey} />
+  </main>
 </Layout>

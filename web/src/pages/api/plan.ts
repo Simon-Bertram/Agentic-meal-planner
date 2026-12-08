@@ -6,23 +6,12 @@ export const POST: APIRoute = ({ request }) => {
   if (
     request.headers.get("content-type")?.includes("application/json") !== true
   ) {
-    return new Response(
-      JSON.stringify({ error: "Expected application/json body" }),
-      {
-        status: 400,
-        headers: { "Content-Type": "application/json" },
-      }
+    return Response.json(
+      { error: "Expected application/json body" },
+      { status: 400 }
     );
   }
 
   // Scaffold stub: Zod, Turnstile, KV quotas, and buildPlan land in a later pass.
-  return new Response(
-    JSON.stringify({
-      error: "Not implemented",
-    }),
-    {
-      status: 501,
-      headers: { "Content-Type": "application/json" },
-    }
-  );
+  return Response.json({ error: "Not implemented" }, { status: 501 });
 };
