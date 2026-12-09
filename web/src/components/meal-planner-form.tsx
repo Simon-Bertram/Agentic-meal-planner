@@ -14,10 +14,6 @@ import { TagList } from "./meal-planner/tag-list";
 import type { TurnstileWidgetHandle } from "./meal-planner/turnstile-widget";
 import { TurnstileWidget } from "./meal-planner/turnstile-widget";
 
-if (import.meta.env.DEV && typeof window !== "undefined") {
-  await import("preact/debug");
-}
-
 interface MealPlannerFormProps {
   turnstileSiteKey?: string;
 }
